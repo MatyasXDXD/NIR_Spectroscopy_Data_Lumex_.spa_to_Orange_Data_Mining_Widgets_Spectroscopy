@@ -1,0 +1,56 @@
+import os
+import numpy as np
+from Orange.data import Table, Domain, ContinuousVariable
+
+folder_path = "/Users/matyas-mac/Desktop/Pokus s daty CSV/Bez nazvu"
+
+def read_spa_file(filepath):
+    with open(filepath, 'r', encoding='utf-8') as f:
+        lines = f.readlines()
+    data_start = None
+    for i, line in enumerate(lines):
+        if line.strip() == 'DATA':
+            data_start = i + 1
+            break
+    if data_start is None:
+        return None, None
+    wavenumbers = []
+    absorbances = []
+    for line in lines[data_start:]:
+        line = line.strip()
+        if not line:
+            continue
+        parts = line.split('\t')
+        if len(parts) == 2:
+            try:
+                wavenumbers.append(float(parts[0]))
+                absorbances.append(float(parts[1]))
+            except:
+                continue
+    return wavenumbers, absorbances
+
+spa_files = [f for f in os.listdir(folder_path) if f.endswith('.spa')]
+print(f"Nalezeno {len(spa_files)} souboru")
+
+all_spectra = []
+reference_wavenumbers = None
+
+for spa_file in spa_files:
+    filepath = os.path.join(folder_path, spa_file)
+    wavenumbers, absorbances = read_spa_file(filepath)
+    if wavenumbers is None:
+        continue
+    if reference_wavenumbers is None:
+        reference_wavenumbers = wavenumbers
+    if len(wavenumbers) != len(reference_wavenumbers):
+        continue
+    all_spectra.append(absorbances)
+
+print(f"Nacteno {len(all_spectra)} spekter")
+
+features = [ContinuousVariable(name=f"{wn:.2f}") for wn in reference_wavenumbers]
+domain = Domain(features)
+data_array = np.array(all_spectra)
+out_data = Table(domain, data_array)
+
+print("Hotovo! Data v out_data")
