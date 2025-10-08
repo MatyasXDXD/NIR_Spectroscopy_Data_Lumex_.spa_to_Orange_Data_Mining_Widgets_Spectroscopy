@@ -2,7 +2,7 @@ import os
 import numpy as np
 from Orange.data import Table, Domain, ContinuousVariable
 
-folder_path = "/Users/matyas-mac/Desktop/Pokus s daty CSV/Bez nazvu"
+folder_path = r"C:\Users\uzivatel\OneDrive - CZU v Praze\Plocha\Orange kalibrace\.spa kalibrace insect powder"
 
 def read_spa_file(filepath):
     with open(filepath, 'r', encoding='utf-8') as f:
@@ -30,27 +30,29 @@ def read_spa_file(filepath):
     return wavenumbers, absorbances
 
 spa_files = [f for f in os.listdir(folder_path) if f.endswith('.spa')]
-print(f"Nalezeno {len(spa_files)} souboru")
 
-all_spectra = []
-reference_wavenumbers = None
-
-for spa_file in spa_files:
-    filepath = os.path.join(folder_path, spa_file)
-    wavenumbers, absorbances = read_spa_file(filepath)
-    if wavenumbers is None:
-        continue
-    if reference_wavenumbers is None:
-        reference_wavenumbers = wavenumbers
-    if len(wavenumbers) != len(reference_wavenumbers):
-        continue
-    all_spectra.append(absorbances)
-
-print(f"Nacteno {len(all_spectra)} spekter")
-
-features = [ContinuousVariable(name=f"{wn:.2f}") for wn in reference_wavenumbers]
-domain = Domain(features)
-data_array = np.array(all_spectra)
-out_data = Table(domain, data_array)
-
-print("Hotovo! Data v out_data")
+if len(spa_files) == 0:
+    print(f"No files in the folder - {folder_path}")
+    out_data = None
+else:
+    all_spectra = []
+    reference_wavenumbers = None
+    for spa_file in spa_files:
+        filepath = os.path.join(folder_path, spa_file)
+        wavenumbers, absorbances = read_spa_file(filepath)
+        if wavenumbers is None:
+            continue
+        if reference_wavenumbers is None:
+            reference_wavenumbers = wavenumbers
+        if len(wavenumbers) != len(reference_wavenumbers):
+            continue
+        all_spectra.append(absorbances)
+    
+    if not all_spectra:
+        print(f"No files in the folder - {folder_path}")
+        out_data = None
+    else:
+        features = [ContinuousVariable(name=f"{wn:.2f}") for wn in reference_wavenumbers]
+        domain = Domain(features)
+        data_array = np.array(all_spectra)
+        out_data = Table(domain, data_array)
